@@ -11,8 +11,8 @@ ignored = ["strum", "num-traits"]
 
 [dependencies]
 byteorder = { workspace = true }
-chrono = { workspace = true, features = ["serde"] }
 hex = { workspace = true }
+jiff = { workspace = true }
 num = { workspace = true }
 num-derive = { workspace = true }
 num-traits = { workspace = true }

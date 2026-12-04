@@ -1,10 +1,11 @@
 use std::io::Write;
 
 use byteorder::{BigEndian, WriteBytesExt};
+use jiff::Timestamp;
 use num::ToPrimitive;
 
 //use self::enums;
-use crate::{error::TTLVError, kmip_enums::*};
+use crate::{error::TTLVError, kmip_enums::*, timestamp_seconds};
 
 type TTLVResult<T> = std::result::Result<T, TTLVError>;
 
@@ -143,10 +144,6 @@ pub fn write_enumeration(writer: &mut dyn Write, value: u32) -> TTLVResult<()> {
         .write_u32::<BigEndian>(0)
         .map_err(|error| TTLVError::BadWrite { count: 4, error })
 }
-
-// fn write_datetime(writer: &mut dyn Write, value: chrono::NaiveDateTime) {
-//     write_i64_datetime(writer, value.timestamp_millis());
-// }
 
 pub fn write_i64_datetime(writer: &mut dyn Write, value: i64) -> TTLVResult<()> {
     writer
@@ -297,10 +294,10 @@ pub fn ser_write_byte_string(writer: &mut dyn EncodedWriter, tag: Tag, v: &[u8])
 pub fn ser_write_datetime(
     writer: &mut dyn EncodedWriter,
     tag: Tag,
-    v: &chrono::DateTime<chrono::Utc>,
+    v: &Timestamp,
 ) -> TTLVResult<()> {
     writer.write_tag(tag)?;
-    writer.write_i64_datetime(v.timestamp())
+    writer.write_i64_datetime(timestamp_seconds(*v))
 }
 
 pub fn ser_write_structure_begin(writer: &mut dyn EncodedWriter, tag: Tag) -> TTLVResult<()> {
@@ -478,11 +475,9 @@ impl Write for NestedWriter {
 #[cfg(test)]
 mod tests {
 
-    use chrono::{TimeZone, Utc};
-
     use crate::{
         kmip_enums::Tag,
-        ser::{EncodedWriter, NestedWriter},
+        ser::{EncodedWriter, NestedWriter, ser_write_datetime},
     };
 
     #[test]
@@ -568,14 +563,8 @@ mod tests {
 
         // A Date-Time, containing the value for Friday, March 14, 2008, 11:56:40 GMT:
         let mut writer = NestedWriter::new();
-        writer.write_tag(Tag::CompromiseDate).unwrap();
-        writer
-            .write_i64_datetime(
-                Utc.with_ymd_and_hms(2008, 3, 14, 11, 56, 40)
-                    .unwrap()
-                    .timestamp(),
-            )
-            .unwrap();
+        let timestamp = "2008-03-14T11:56:40Z".parse().unwrap();
+        ser_write_datetime(&mut writer, Tag::CompromiseDate, &timestamp).unwrap();
         assert_eq!(
             writer.get_vector(),
             [

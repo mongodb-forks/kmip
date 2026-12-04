@@ -7,7 +7,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use chrono::Utc;
+use jiff::Timestamp;
 use pretty_hex::*;
 use tracing::{debug, info};
 use ttlv::read_msg;
@@ -40,7 +40,7 @@ pub trait RngSource {
 }
 
 pub trait ClockSource {
-    fn now(&self) -> chrono::DateTime<Utc>;
+    fn now(&self) -> Timestamp;
 }
 
 struct ServerContextInner {

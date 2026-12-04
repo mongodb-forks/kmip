@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 use crate::{ClockSource, RngSource};
 
@@ -17,8 +17,8 @@ impl Default for TestClockSource {
 }
 
 impl ClockSource for TestClockSource {
-    fn now(&self) -> DateTime<Utc> {
-        DateTime::<Utc>::from_timestamp(10000, 0).unwrap()
+    fn now(&self) -> Timestamp {
+        Timestamp::constant(10_000, 0)
     }
 }
 

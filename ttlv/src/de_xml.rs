@@ -1,11 +1,13 @@
 use std::{io::Cursor, str::FromStr};
 
+use jiff::Timestamp;
 use xml::reader::{EventReader, XmlEvent};
 
 use crate::{
     de::Reader,
     error::TTLVError,
     kmip_enums::{ItemType, Tag, Value, ValueType},
+    timestamp_seconds,
 };
 
 type TTLVResult<T> = std::result::Result<T, TTLVError>;
@@ -220,8 +222,9 @@ impl<'a> XmlReader<'a> {
                 if value == "$NOW" {
                     Ok(ValueType::DateTime(0))
                 } else {
-                    chrono::DateTime::parse_from_rfc3339(value)
-                        .map(|dt| ValueType::DateTime(dt.timestamp()))
+                    value
+                        .parse::<Timestamp>()
+                        .map(|timestamp| ValueType::DateTime(timestamp_seconds(timestamp)))
                         .map_err(|e| TTLVError::XmlReadError {
                             message: e.to_string(),
                         })
@@ -378,6 +381,15 @@ mod tests {
             timestamps.iter().all(|&ts| ts == 0),
             "all $NOW DateTimes should be sentinel 0"
         );
+    }
+
+    #[test]
+    fn datetime_with_offset_before_epoch_uses_previous_second() {
+        let xml = br#"<TimeStamp type="DateTime" value="1970-01-01T00:59:59.5+01:00"/>"#;
+        let mut reader = XmlReader::new(xml, &StubResolver);
+
+        let token = reader.read().unwrap().unwrap();
+        assert!(matches!(token.value, ValueType::DateTime(-1)));
     }
 
     #[test]

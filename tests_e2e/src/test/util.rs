@@ -9,7 +9,7 @@ use std::{
     thread,
 };
 
-use chrono::Duration;
+use jiff::{SignedDuration, fmt::temporal::Pieces};
 use kmip_client::{parse_kmip_messages, Client};
 use kmip_server::{
     handle_client,
@@ -312,20 +312,22 @@ fn resolve_now_arithmetic(xml: &str, var_map: &HashMap<String, String>) -> Strin
         None => return xml.to_string(),
     };
 
-    let now = match chrono::DateTime::parse_from_rfc3339(now_str) {
-        Ok(dt) => dt,
-        Err(_) => return xml.to_string(),
+    let Ok(pieces) = Pieces::parse(now_str) else {
+        return xml.to_string();
+    };
+    let (Some(time), Some(offset)) = (pieces.time(), pieces.to_numeric_offset()) else {
+        return xml.to_string();
+    };
+    let Ok(now) = offset.to_timestamp(pieces.date().to_datetime(time)) else {
+        return xml.to_string();
     };
 
     NOW_ARITH_RE
         .replace_all(xml, |caps: &regex::Captures| {
             let secs: i64 = caps[2].parse().unwrap_or(0);
-            let dt = if &caps[1] == "+" {
-                now + Duration::seconds(secs)
-            } else {
-                now - Duration::seconds(secs)
-            };
-            dt.to_rfc3339()
+            let secs = if &caps[1] == "+" { secs } else { -secs };
+            let timestamp = now + SignedDuration::from_secs(secs);
+            timestamp.display_with_offset(offset).to_string()
         })
         .into_owned()
 }

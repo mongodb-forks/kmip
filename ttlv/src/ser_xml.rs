@@ -1,6 +1,6 @@
 use std::str::{self};
 
-use chrono::{DateTime, Utc};
+use jiff::{Timestamp, tz::Offset};
 use num_derive::FromPrimitive;
 use strum_macros::IntoStaticStr;
 use xml::writer::{EmitterConfig, XmlEvent};
@@ -141,9 +141,9 @@ impl<'a> EncodedWriter for XmlNestedWriter<'a> {
     }
 
     fn write_i64_datetime(&mut self, v: i64) -> TTLVResult<()> {
-        // TODO - to_rfc3339 can panic if the datetime is bad
-        let dt = DateTime::<Utc>::from_timestamp(v, 0).unwrap();
-        self.write_element(self.tag.unwrap().as_ref(), "DateTime", &dt.to_rfc3339())
+        let timestamp = Timestamp::from_second(v)?;
+        let value = timestamp.display_with_offset(Offset::UTC).to_string();
+        self.write_element(self.tag.unwrap().as_ref(), "DateTime", &value)
     }
 
     fn write_string(&mut self, v: &str) -> TTLVResult<()> {
@@ -379,28 +379,6 @@ mod tests {
     //     let good = "<?xml version=\"1.0\" encoding=\"utf-8\"?><CRTCoefficient><BatchCount
     // type=\"Integer\" value=\"102\" /><BatchCount type=\"Integer\" value=\"119\" /><BatchCount
     // type=\"Integer\" value=\"136\" /></CRTCoefficient>";
-
-    //     assert_eq!(std::str::from_utf8(&v).unwrap(), good);
-    // }
-
-    // #[test]
-    // fn test_datetime() {
-    //     #[derive(Serialize, Debug)]
-    //     struct CRTCoefficient {
-    //         #[serde(with = "my_date_format", rename = "BatchCount")]
-    //         batch_count: chrono::DateTime<Utc>,
-    //     }
-
-    //     let a = CRTCoefficient {
-    //         batch_count: chrono::Utc.timestamp(123456, 0),
-    //     };
-
-    //     let r = Rc::new(TestEnumResolver {});
-    //     let v = to_xml_bytes(&a, r).unwrap();
-    //     print!("Dump of bytes {:?}", std::str::from_utf8(&v));
-
-    //     let good = "<?xml version=\"1.0\" encoding=\"utf-8\"?><CRTCoefficient><BatchCount
-    // type=\"DateTime\" value=\"1970-01-02T10:17:36+00:00\" /></CRTCoefficient>";
 
     //     assert_eq!(std::str::from_utf8(&v).unwrap(), good);
     // }

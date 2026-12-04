@@ -485,7 +485,7 @@ fn value_expr(ty: &Type, tag: &proc_macro2::TokenStream) -> syn::Result<proc_mac
         Ok(quote! { ::ttlv::__private::expect_enumeration(reader, #tag)? })
     } else if is_named(ty, "String") {
         Ok(quote! { ::ttlv::__private::expect_text_string(reader, #tag)? })
-    } else if is_named(ty, "DateTime") {
+    } else if is_named(ty, "Timestamp") {
         Ok(quote! { ::ttlv::__private::expect_datetime(reader, #tag)? })
     } else {
         // Assume T: TtlvDeserialize (nested struct)
@@ -606,9 +606,9 @@ fn option_elem_value(ty: &Type) -> proc_macro2::TokenStream {
 }
 
 /// Value token for a direct owned field `self.name`.
-/// DateTime and nested structs need `&self.name`; everything else is passed by value.
+/// Timestamps and nested structs need `&self.name`; everything else is passed by value.
 fn direct_field_value(ty: &Type, name: &syn::Ident) -> proc_macro2::TokenStream {
-    if is_named(ty, "DateTime") || (!is_copy_type(ty) && !is_named(ty, "String")) {
+    if !is_copy_type(ty) && !is_named(ty, "String") {
         quote! { &self.#name }
     } else {
         quote! { self.#name }
@@ -713,7 +713,7 @@ fn enum_serialize_impl(input: DeriveInput) -> syn::Result<TokenStream> {
 /// Callers must pass the right form for `value`:
 /// - copy types (`i32`, `i64`, `u32`, `bool`): the value itself
 /// - `String`: owned `String` or `&String` (`.as_str()` is appended here)
-/// - `DateTime`: `&DateTime<Utc>`
+/// - `Timestamp`: `&Timestamp`
 /// - nested `T: TtlvSerialize`: `&T`
 fn write_expr(
     ty: &Type,
@@ -730,8 +730,7 @@ fn write_expr(
         Ok(quote! { ::ttlv::__private::ser_write_boolean(writer, #tag, #value)?; })
     } else if is_named(ty, "String") {
         Ok(quote! { ::ttlv::__private::ser_write_text_string(writer, #tag, #value.as_str())?; })
-    } else if is_named(ty, "DateTime") {
-        // value is already &DateTime<Utc>
+    } else if is_named(ty, "Timestamp") {
         Ok(quote! { ::ttlv::__private::ser_write_datetime(writer, #tag, #value)?; })
     } else {
         // Assume T: TtlvSerialize — value is already &T

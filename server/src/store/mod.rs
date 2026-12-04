@@ -3,8 +3,7 @@ mod mongodb;
 
 use std::sync::Arc;
 
-use chrono::{Utc, serde::ts_milliseconds};
-pub use mem::KmipMemoryStore;
+use jiff::{Timestamp, fmt::serde::timestamp::millisecond::required as timestamp_milliseconds};
 use kmip_protocol::{
     AttributesEnum,
     CryptographicAlgorithm,
@@ -15,10 +14,19 @@ use kmip_protocol::{
     State,
     SymmetricKey,
 };
+pub use mem::KmipMemoryStore;
 use serde::{Deserialize, Serialize};
 
 pub use crate::store::mongodb::KmipMongoDBStore;
 use crate::{ClockSource, KmipResponseError};
+
+fn serialize_timestamp_milliseconds<S: serde::Serializer>(
+    timestamp: &Timestamp,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    // Keep the existing BSON representation, including flooring dates before the epoch.
+    serializer.serialize_i64(timestamp.as_nanosecond().div_euclid(1_000_000) as i64)
+}
 
 // TODO - the storage format for SymmetricKey should be different from the wire format
 #[derive(Serialize, Deserialize, Debug)]
@@ -49,40 +57,35 @@ pub struct ManagedAttributes {
 
     pub names: Vec<Name>,
 
-    #[serde(with = "ts_milliseconds")]
-    pub initial_date: chrono::DateTime<Utc>,
+    #[serde(
+        serialize_with = "serialize_timestamp_milliseconds",
+        deserialize_with = "timestamp_milliseconds::deserialize"
+    )]
+    pub initial_date: Timestamp,
 
-    #[serde(with = "ts_milliseconds")]
-    pub last_change_date: chrono::DateTime<Utc>,
-
-    // #[serde(with = "ts_milliseconds")]
-    // pub process_start_date : Option<chrono::DateTime<Utc>>,
-
-    // #[serde(with = "ts_milliseconds")]
-    // pub process_stop_date : Option<chrono::DateTime<Utc>>,
-
-    // //#[serde(with = "ts_milliseconds")]
-    // #[serde(default, deserialize_with = "option_datefmt")]
-    // pub activation_date: Option<chrono::DateTime<Utc>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub activation_date: Option<chrono::DateTime<Utc>>,
+    #[serde(
+        serialize_with = "serialize_timestamp_milliseconds",
+        deserialize_with = "timestamp_milliseconds::deserialize"
+    )]
+    pub last_change_date: Timestamp,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub compromise_date: Option<chrono::DateTime<Utc>>,
+    pub activation_date: Option<Timestamp>,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub deactivation_date: Option<chrono::DateTime<Utc>>,
-
-    // // #[serde(with = "ts_milliseconds")]
-    // // pub deactivation_date : Option<chrono::DateTime<Utc>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub destroy_date: Option<chrono::DateTime<Utc>>,
+    pub compromise_date: Option<Timestamp>,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub process_start_date: Option<chrono::DateTime<Utc>>,
+    pub deactivation_date: Option<Timestamp>,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub protect_stop_date: Option<chrono::DateTime<Utc>>,
+    pub destroy_date: Option<Timestamp>,
+
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub process_start_date: Option<Timestamp>,
+
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub protect_stop_date: Option<Timestamp>,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage_limits_total: Option<i64>,
@@ -372,5 +375,34 @@ impl KmipStore {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn managed_attributes_keep_existing_bson_date_formats() {
+        let fixture = bson::doc! {
+            "state": "PreActive",
+            "names": [],
+            "initial_date": -1_i64,
+            "last_change_date": 1_234_i64,
+            "activation_date": "1970-01-01T00:00:02.345Z",
+        };
+        let mut attributes: ManagedAttributes = bson::deserialize_from_document(fixture).unwrap();
+        assert_eq!(attributes.initial_date.as_millisecond(), -1);
+        assert_eq!(attributes.activation_date.unwrap().as_millisecond(), 2_345);
+        attributes.initial_date = "1969-12-31T23:59:59.999500Z".parse().unwrap();
+
+        let stored = bson::serialize_to_document(&attributes).unwrap();
+        assert_eq!(stored.get_i64("initial_date").unwrap(), -1);
+        assert_eq!(stored.get_i64("last_change_date").unwrap(), 1_234);
+        assert_eq!(
+            stored.get_str("activation_date").unwrap(),
+            "1970-01-01T00:00:02.345Z"
+        );
+        assert!(!stored.contains_key("destroy_date"));
     }
 }

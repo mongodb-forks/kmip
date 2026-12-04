@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 
 use crate::{Reader, TTLVError, kmip_enums::*};
 
@@ -148,7 +148,7 @@ pub fn expect_enumeration(reader: &mut dyn Reader, expected_tag: Tag) -> TTLVRes
     }
 }
 
-pub fn expect_datetime(reader: &mut dyn Reader, expected_tag: Tag) -> TTLVResult<DateTime<Utc>> {
+pub fn expect_datetime(reader: &mut dyn Reader, expected_tag: Tag) -> TTLVResult<Timestamp> {
     let token = reader.read().ok_or(TTLVError::EndOfTokenStream)??;
     if token.tag != expected_tag {
         return Err(TTLVError::UnexpectedTag {
@@ -157,11 +157,28 @@ pub fn expect_datetime(reader: &mut dyn Reader, expected_tag: Tag) -> TTLVResult
         });
     }
     match token.value {
-        ValueType::DateTime(v) => Ok(DateTime::<Utc>::from_timestamp(v, 0).unwrap()),
+        ValueType::DateTime(v) => Ok(Timestamp::from_second(v)?),
         _ => Err(TTLVError::WrongValueType {
             tag: token.tag,
             expected: ItemType::DateTime,
             actual: token.value,
         }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{NestedWriter, TtlvReader, ser::EncodedWriter};
+
+    #[test]
+    fn out_of_range_datetime_returns_an_error() {
+        let mut writer = NestedWriter::new();
+        writer.write_tag(Tag::TimeStamp).unwrap();
+        writer.write_i64_datetime(i64::MAX).unwrap();
+        let bytes = writer.get_vector();
+        let mut reader = TtlvReader::new(&bytes);
+
+        assert!(expect_datetime(&mut reader, Tag::TimeStamp).is_err());
     }
 }

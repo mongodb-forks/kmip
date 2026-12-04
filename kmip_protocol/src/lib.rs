@@ -2,7 +2,7 @@
 
 use std::str::FromStr;
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use num_derive::{FromPrimitive, ToPrimitive};
 use serde_derive::{Deserialize, Serialize};
 use strum_macros::{Display, EnumString, IntoStaticStr};
@@ -781,18 +781,18 @@ pub enum AttributesEnum {
     CryptographicAlgorithm(CryptographicAlgorithm),
     CryptographicLength(i32),
     CryptographicUsageMask(i32),
-    ActivationDate(DateTime<Utc>),
-    DeactivationDate(DateTime<Utc>),
+    ActivationDate(Timestamp),
+    DeactivationDate(Timestamp),
     Name(Name),
     CryptographicParameters(CryptographicParameters),
     State(State),
-    InitialDate(DateTime<Utc>),
-    LastChangeDate(DateTime<Utc>),
+    InitialDate(Timestamp),
+    LastChangeDate(Timestamp),
     ObjectType(ObjectType),
     UniqueIdentifier(String),
     XID(String),
-    ProcessStartDate(DateTime<Utc>),
-    ProtectStopDate(DateTime<Utc>),
+    ProcessStartDate(Timestamp),
+    ProtectStopDate(Timestamp),
     UsageLimits(UsageLimits),
     Unknown,
 }
@@ -928,7 +928,7 @@ pub struct RevokeRequest {
     // TODO - the option datetime is messing with Serde
     // Serde thinks the field is required for deserialization even thought it is not
     // ByteBuf works - so look into how it work
-    pub compromise_occurrence_date: Option<DateTime<Utc>>,
+    pub compromise_occurrence_date: Option<Timestamp>,
     // pub compromise_occurrence_date: Option<String>,
 }
 
@@ -1090,7 +1090,7 @@ pub struct RequestMessage {
 pub struct ResponseHeader {
     pub protocol_version: ProtocolVersion,
 
-    pub time_stamp: chrono::DateTime<Utc>,
+    pub time_stamp: Timestamp,
     // TODO: Other fields are optional
     pub batch_count: i32,
 }

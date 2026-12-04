@@ -29,7 +29,6 @@ block-padding = "0.4"
 bson = { version = "3.1", features = ["serde"] }
 byteorder = "1.5"
 cbc = { version = "0.2", features = ["alloc"] }
-chrono = { version = "0.4", features = ["serde"] }
 clap = "4.6"
 clap-verbosity-flag = "3.0"
 crypto-common = "0.2"
@@ -39,6 +38,7 @@ futures = "0.3"
 heck = "0.5"
 hex = "0.4"
 hmac = "0.13"
+jiff = { version = "1.0", default-features = false, features = ["std", "serde"] }
 kmip_client = { path = "kmip_client" }
 kmip_protocol = { path = "kmip_protocol" }
 kmip_server = { path = "server" }

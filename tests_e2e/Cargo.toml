@@ -8,8 +8,8 @@ license = "Apache-2.0"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-chrono = { workspace = true }
 hex  = { workspace = true }
+jiff = { workspace = true }
 kmip_client = { workspace = true }
 kmip_protocol = { workspace = true }
 kmip_server  = { workspace = true }

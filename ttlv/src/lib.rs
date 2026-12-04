@@ -10,6 +10,7 @@ use std::io::{Cursor, Read};
 
 pub use de::{Reader, TtlvDeserialize, TtlvReader, to_print, to_print_str};
 pub use error::TTLVError;
+use jiff::Timestamp;
 pub use kmip_enums::Tag;
 pub use ser::{NestedWriter, TtlvSerialize};
 pub use ttlv_derive::{
@@ -28,6 +29,11 @@ use crate::{
     ser::EncodedWriter,
     ser_xml::XmlNestedWriter,
 };
+
+fn timestamp_seconds(timestamp: Timestamp) -> i64 {
+    // Jiff truncates toward zero. Keep the containing second for pre-epoch values.
+    timestamp.as_second() - i64::from(timestamp.subsec_nanosecond() < 0)
+}
 
 #[doc(hidden)]
 pub mod __private {

@@ -38,6 +38,9 @@ pub enum TTLVError {
     #[error("invalid ttlv string")]
     BadString,
 
+    #[error("invalid ttlv date-time: {0}")]
+    InvalidDateTime(#[from] jiff::Error),
+
     #[error("invalid xml write")]
     XmlError,
 

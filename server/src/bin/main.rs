@@ -6,8 +6,8 @@ use std::{
     thread,
 };
 
-use chrono::Utc;
 use clap::Parser;
+use jiff::Timestamp;
 use kmip_server::{
     ClockSource,
     ServerContext,
@@ -98,8 +98,8 @@ impl Default for PreciseClockSource {
 }
 
 impl ClockSource for PreciseClockSource {
-    fn now(&self) -> chrono::DateTime<Utc> {
-        Utc::now()
+    fn now(&self) -> Timestamp {
+        Timestamp::now()
     }
 }
 

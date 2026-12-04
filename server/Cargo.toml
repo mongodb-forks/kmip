@@ -17,7 +17,6 @@ aws-lc-rs = { workspace = true }
 block-padding  = { workspace = true }
 bson  = { workspace = true }
 cbc  = { workspace = true }
-chrono  = { workspace = true }
 clap  = { workspace = true }
 clap-verbosity-flag  = { workspace = true }
 crypto-common  = { workspace = true }
@@ -25,6 +24,7 @@ digest  = { workspace = true }
 ecb  = { workspace = true }
 futures  = { workspace = true }
 hmac  = { workspace = true }
+jiff  = { workspace = true }
 kmip_protocol = { workspace = true }
 lazy_static  = { workspace = true }
 mongodb  = { workspace = true }
